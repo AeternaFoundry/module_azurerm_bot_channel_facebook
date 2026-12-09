@@ -4,20 +4,26 @@ Map of bot_channel_facebooks, attributes below
 Required:
     - bot_name
     - facebook_application_id
-    - facebook_application_secret
-    - facebook_application_secret_key_vault_id (optional, alternative to facebook_application_secret)
-    - facebook_application_secret_key_vault_secret_name (optional, alternative to facebook_application_secret)
+    - facebook_application_secret (or both of the two fields below)
+    - facebook_application_secret_key_vault_id (with facebook_application_secret_key_vault_secret_name, reads facebook_application_secret from Key Vault instead)
+    - facebook_application_secret_key_vault_secret_name (with facebook_application_secret_key_vault_id, reads facebook_application_secret from Key Vault instead)
     - location
     - resource_group_name
     - page (block):
         - access_token (required)
         - id (required)
+Optional:
+    - timeouts (block):
+        - create (optional)
+        - delete (optional)
+        - read (optional)
+        - update (optional)
 EOT
 
   type = map(object({
     bot_name                                          = string
     facebook_application_id                           = string
-    facebook_application_secret                       = string
+    facebook_application_secret                       = optional(string)
     facebook_application_secret_key_vault_id          = optional(string)
     facebook_application_secret_key_vault_secret_name = optional(string)
     location                                          = string
@@ -25,6 +31,12 @@ EOT
     page = list(object({
       access_token = string
       id           = string
+    }))
+    timeouts = optional(object({
+      create = optional(string)
+      delete = optional(string)
+      read   = optional(string)
+      update = optional(string)
     }))
   }))
   validation {
@@ -34,6 +46,14 @@ EOT
       )
     ])
     error_message = "Each page list must contain at least 1 items"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.bot_channel_facebooks : (
+        v.facebook_application_secret != null || (v.facebook_application_secret_key_vault_id != null && v.facebook_application_secret_key_vault_secret_name != null)
+      )
+    ])
+    error_message = "must set facebook_application_secret, or both facebook_application_secret_key_vault_id and facebook_application_secret_key_vault_secret_name"
   }
   validation {
     condition = alltrue([
@@ -86,7 +106,7 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.bot_channel_facebooks : (
-        length(v.facebook_application_secret) > 0
+        v.facebook_application_secret == null || (length(v.facebook_application_secret) > 0)
       )
     ])
     error_message = "must not be empty"
