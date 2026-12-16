@@ -58,6 +58,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.bot_channel_facebooks : (
+        (v.facebook_application_secret_key_vault_id == null) == (v.facebook_application_secret_key_vault_secret_name == null)
+      )
+    ])
+    error_message = "must set both facebook_application_secret_key_vault_id and facebook_application_secret_key_vault_secret_name, or neither"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.bot_channel_facebooks : (
         length(v.resource_group_name) <= 90
       )
     ])
@@ -86,6 +94,14 @@ EOT
       )
     ])
     error_message = "[from resourcegroups.ValidateName: must match ^[-\\w._()]+$]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.bot_channel_facebooks : (
+        length(trimspace(v.location)) > 0
+      )
+    ])
+    error_message = "must not be empty"
   }
   validation {
     condition = alltrue([
@@ -127,6 +143,5 @@ EOT
     ])
     error_message = "must not be empty"
   }
-  # Note: 1 additional provider-side validator is enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
